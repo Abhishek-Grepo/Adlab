@@ -1,0 +1,21 @@
+{
+  "name": "adlab-oss",
+  "version": "1.0.0",
+  "description": "Open-source A/B testing platform for ad creatives",
+  "private": true,
+  "scripts": {
+    "db:generate": "cd db && npx prisma generate",
+    "db:migrate": "cd db && npx prisma migrate dev",
+    "db:seed": "cd db && npx tsx seed.ts",
+    "db:studio": "cd db && npx prisma studio",
+    "api:dev": "cd packages/api && uvicorn main:app --reload --port 8000",
+    "ui:dev": "cd apps/ui && npm run dev",
+    "ui:build": "cd apps/ui && npm run build",
+    "dev": "concurrently \"npm run api:dev\" \"npm run ui:dev\"",
+    "deploy:ui": "npm run ui:build && firebase deploy --only hosting"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  },
+  "license": "MIT"
+}

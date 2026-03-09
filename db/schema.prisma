@@ -1,0 +1,253 @@
+// AdLab OSS — Prisma Schema
+// A/B Testing Platform for Ad Creatives
+// Using Supabase (hosted PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  META
+  GOOGLE
+  MOCK
+}
+
+enum AssetType {
+  IMAGE
+  VIDEO
+  CAROUSEL
+  COPY
+}
+
+enum VariantDimension {
+  COPY
+  VISUAL_BRIEF
+  AUDIENCE_ANGLE
+  CTA
+  TONE
+}
+
+enum CampaignStatus {
+  DRAFT
+  RUNNING
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum VariantStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  WINNER
+  LOSER
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  campaigns Campaign[]
+  apiKeys   ApiKey[]
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  workspaceId String
+  platform    Platform
+  keyHash     String
+  label       String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@unique([workspaceId, platform])
+}
+
+model Campaign {
+  id            String         @id @default(cuid())
+  workspaceId   String
+  name          String
+  description   String?
+  status        CampaignStatus @default(DRAFT)
+  budget        Float
+  currency      String         @default("INR")
+  platform      Platform       @default(META)
+  dryRun        Boolean        @default(true)
+  testWindowHrs Int            @default(72)
+  minImpressions Int           @default(1000)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  startedAt     DateTime?
+  completedAt   DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  creatives Creative[]
+  variants  Variant[]
+  jobs      Job[]
+  report    Report?
+}
+
+model Creative {
+  id          String    @id @default(cuid())
+  campaignId  String
+  fileName    String
+  fileSize    Int
+  assetType   AssetType
+  mimeType    String
+  storagePath String
+  width       Int?
+  height      Int?
+  durationSec Float?
+  copyText          String?
+  ctaText           String?
+  visualDescription String?
+  transcript        String?
+  metadata          Json      @default("{}")
+  createdAt   DateTime  @default(now())
+
+  campaign Campaign  @relation(fields: [campaignId], references: [id])
+  variants Variant[]
+}
+
+model Variant {
+  id           String           @id @default(cuid())
+  campaignId   String
+  creativeId   String
+  label        String
+  dimension    VariantDimension
+  isControl    Boolean          @default(false)
+  status       VariantStatus    @default(PENDING)
+
+  generatedCopy         String?
+  generatedCta          String?
+  generatedVisualBrief  String?
+  audienceAngle         String?
+  toneDescription       String?
+  claudePrompt          String?
+  claudeModel           String?
+
+  platformAdId       String?
+  platformAdsetId    String?
+  platformCreativeId String?
+  platform           Platform?
+
+  budgetShare Float @default(0)
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  launchedAt DateTime?
+  pausedAt   DateTime?
+
+  campaign  Campaign    @relation(fields: [campaignId], references: [id])
+  creative  Creative    @relation(fields: [creativeId], references: [id])
+  metrics   Metric[]
+  snapshots MetricSnapshot[]
+}
+
+model Metric {
+  id          String   @id @default(cuid())
+  variantId   String
+  platform    Platform
+  pulledAt    DateTime @default(now())
+
+  impressions  Int
+  clicks       Int
+  spend        Float
+  conversions  Int
+  reach        Int?
+  frequency    Float?
+
+  ctr          Float
+  cpm          Float
+  cpc          Float?
+  roas         Float?
+  convRate     Float?
+
+  qualityScore    Int?
+  relevanceScore  Int?
+  videoViews      Int?
+  videoCompRate   Float?
+
+  variant Variant @relation(fields: [variantId], references: [id])
+
+  @@index([variantId, pulledAt])
+}
+
+model MetricSnapshot {
+  id          String   @id @default(cuid())
+  variantId   String
+  snapshotAt  DateTime @default(now())
+  impressions Int
+  clicks      Int
+  spend       Float
+  ctr         Float
+
+  variant Variant @relation(fields: [variantId], references: [id])
+
+  @@index([variantId, snapshotAt])
+}
+
+model StatTest {
+  id             String   @id @default(cuid())
+  campaignId     String   @unique
+  runAt          DateTime @default(now())
+  method         String   @default("chi_squared")
+
+  winnerVariantId  String?
+  winnerMetric     String?
+  confidenceLevel  Float?
+  pValue           Float?
+  liftPercent      Float?
+
+  results Json @default("{}")
+
+  summary String?
+
+  @@index([campaignId])
+}
+
+model Report {
+  id           String   @id @default(cuid())
+  campaignId   String   @unique
+  generatedAt  DateTime @default(now())
+
+  narrative    String
+  winnerLabel  String?
+  exportPath   String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+}
+
+model Job {
+  id         String    @id @default(cuid())
+  campaignId String
+  type       String
+  status     JobStatus @default(PENDING)
+  payload    Json      @default("{}")
+  error      String?
+  attempts   Int       @default(0)
+  maxRetries Int       @default(3)
+  scheduledAt DateTime @default(now())
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+
+  @@index([status, scheduledAt])
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.env
+*.pyc
+__pycache__/
+.venv/
+venv/
+*.egg-info/
+.prisma/
+prisma/generated/
+uploads/
+*.zip
+.DS_Store
+.firebase/
+supabase/.temp/
+packages/ingestion/scraper/mokobara_raw/

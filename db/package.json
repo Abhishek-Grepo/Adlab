@@ -1,0 +1,28 @@
+{
+  "name": "adlab-db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AdLab OSS — Database layer (Prisma + Supabase)",
+  "scripts": {
+    "generate": "prisma generate --schema=schema.prisma",
+    "migrate:dev": "prisma migrate dev --schema=schema.prisma",
+    "migrate:deploy": "prisma migrate deploy --schema=schema.prisma",
+    "studio": "prisma studio --schema=schema.prisma",
+    "seed": "tsx seed.ts",
+    "reset": "prisma migrate reset --schema=schema.prisma --force"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.4.1",
+    "@supabase/supabase-js": "^2.49.1",
+    "dotenv": "^17.3.1",
+    "pg": "^8.20.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.4.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  },
+  "prisma": {
+    "seed": "tsx seed.ts"
+  }
+}
